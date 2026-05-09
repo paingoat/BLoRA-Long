@@ -9,7 +9,8 @@ sequence length equals the padded token length (typically 77).
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from contextlib import contextmanager
+from typing import Any, Iterator, Literal
 
 import torch
 import torch.nn.functional as F
@@ -260,8 +261,8 @@ class DynamicInjectionAttnProcessor(AttnProcessor2_0):
 def apply_dynamic_injection_processors(
     unet,
     *,
-    content_target_idx: int,
-    style_target_idx: int,
+    content_target_idx: int | None = None,
+    style_target_idx: int | None = None,
     content_block_key: str | None = None,
     style_block_key: str | None = None,
     cfg_split: bool | None = None,
@@ -271,6 +272,8 @@ def apply_dynamic_injection_processors(
     After ``load_lora_into_unet``, replace **cross-attention** processors for B-LoRA content/style
     blocks with :class:`DynamicInjectionAttnProcessor`.
 
+    Pass only the indices you need: e.g. style-only consistent-style runs set ``content_target_idx=None``.
+
     Returns the previous ``attn_processors`` mapping for restoration via ``unet.set_attn_processor``.
 
     ``cfg_split``: when ``None``, defaults to ``True`` (typical SDXL with classifier-free guidance).
@@ -278,11 +281,22 @@ def apply_dynamic_injection_processors(
     """
     from blora_utils import BLOCKS
 
+    if content_target_idx is None and style_target_idx is None:
+        raise ValueError("At least one of content_target_idx or style_target_idx must be set.")
+
     content_block_key = content_block_key or BLOCKS["content"][0]
     style_block_key = style_block_key or BLOCKS["style"][0]
 
-    content_names = set(blora_cross_attention_processor_names(unet, content_block_key))
-    style_names = set(blora_cross_attention_processor_names(unet, style_block_key))
+    content_names = (
+        set(blora_cross_attention_processor_names(unet, content_block_key))
+        if content_target_idx is not None
+        else set()
+    )
+    style_names = (
+        set(blora_cross_attention_processor_names(unet, style_block_key))
+        if style_target_idx is not None
+        else set()
+    )
     overlap = content_names & style_names
     if overlap:
         raise ValueError(f"Content and style processor key sets overlap: {overlap}")
@@ -293,11 +307,11 @@ def apply_dynamic_injection_processors(
     prev = dict(unet.attn_processors)
     new_processors: dict[str, Any] = {}
     for name, proc in prev.items():
-        if name in content_names:
+        if content_target_idx is not None and name in content_names:
             new_processors[name] = DynamicInjectionAttnProcessor(
                 content_target_idx, cfg_split=cfg_split, mask_value=mask_value
             )
-        elif name in style_names:
+        elif style_target_idx is not None and name in style_names:
             new_processors[name] = DynamicInjectionAttnProcessor(
                 style_target_idx, cfg_split=cfg_split, mask_value=mask_value
             )
@@ -306,6 +320,46 @@ def apply_dynamic_injection_processors(
 
     unet.set_attn_processor(new_processors)
     return prev
+
+
+@contextmanager
+def style_dynamic_injection(
+    pipeline,
+    prompt: str,
+    style_target: str = "[v50]",
+    *,
+    tokenizer: Literal["tokenizer", "tokenizer_2", "warn_both"] = "tokenizer_2",
+    max_length: int | None = None,
+    cfg_split: bool | None = True,
+    mask_value: float = -10000.0,
+) -> Iterator[None]:
+    """
+    Style-only B-LoRA: temporarily install :func:`apply_dynamic_injection_processors` for the style
+    block, using the token index of ``style_target`` inside this ``prompt`` (recompute per prompt).
+    """
+    if tokenizer == "warn_both":
+        warn_if_tokenizer_index_mismatch(
+            pipeline.tokenizer,
+            pipeline.tokenizer_2,
+            prompt,
+            style_target,
+            max_length=max_length,
+        )
+        tok = pipeline.tokenizer_2
+    else:
+        tok = pipeline.tokenizer_2 if tokenizer == "tokenizer_2" else pipeline.tokenizer
+    idx = get_token_index(tok, prompt, style_target, max_length=max_length)
+    prev = apply_dynamic_injection_processors(
+        pipeline.unet,
+        content_target_idx=None,
+        style_target_idx=idx,
+        cfg_split=cfg_split,
+        mask_value=mask_value,
+    )
+    try:
+        yield
+    finally:
+        pipeline.unet.set_attn_processor(prev)
 
 
 def resolve_injection_indices_for_prompt(

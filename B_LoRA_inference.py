@@ -201,6 +201,24 @@ content_alpha,style_alpha = 1, 1.2
 # %%
 load_b_lora_to_unet(pipeline, content_B_LoRA_path, style_B_LoRA_path, content_alpha, style_alpha)
 
+# %% [markdown]
+# ### Dynamic attention injection (optional, style-only)
+# Chỉ sửa cross-attn ở **style block** B-LoRA; index token ``[v50]`` **khác nhau theo từng prompt**, nên mỗi cell gọi ``with cs_injection_ctx(prompt):`` trước ``pipeline(...)``. Đặt ``USE_DYNAMIC_INJECTION_CS = True`` để bật; ``STYLE_INSTANCE_TOKEN`` phải khớp chuỗi trong prompt (mặc định ``[v50]``).
+
+# %%
+USE_DYNAMIC_INJECTION_CS = False
+STYLE_INSTANCE_TOKEN = "[v50]"
+
+from contextlib import nullcontext
+
+from dynamic_injection_attn import style_dynamic_injection
+
+
+def cs_injection_ctx(prompt: str):
+    if USE_DYNAMIC_INJECTION_CS:
+        return style_dynamic_injection(pipeline, prompt, STYLE_INSTANCE_TOKEN)
+    return nullcontext()
+
 # %%
 from pathlib import Path
 from datetime import datetime
@@ -216,11 +234,12 @@ wtag = f"w{int(sa)}" if sa == int(sa) else f"w{str(sa).replace('.', '_')}"
 out = Path("results") / f"{safe}_{wtag}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(35345),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(35345),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -237,11 +256,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(24534),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(24534),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -258,11 +278,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(345435),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(345435),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -279,11 +300,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(2234422),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(2234422),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -300,11 +322,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(345435),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(345435),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -321,11 +344,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(345435),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(345435),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -342,11 +366,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(345435),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(345435),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -363,11 +388,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(345435),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(345435),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -384,11 +410,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(345435),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(345435),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -405,11 +432,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(345435),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(345435),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -426,11 +454,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(345435),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(345435),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
@@ -447,11 +476,12 @@ ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 out = Path("results") / f"{safe}_{ts}.png"
 out.parent.mkdir(parents=True, exist_ok=True)
 
-image = pipeline(
-    prompt,
-    generator=torch.Generator(device="cuda").manual_seed(345435),
-    num_images_per_prompt=1,
-).images[0].resize((512, 512))
+with cs_injection_ctx(prompt):
+    image = pipeline(
+        prompt,
+        generator=torch.Generator(device="cuda").manual_seed(345435),
+        num_images_per_prompt=1,
+    ).images[0].resize((512, 512))
 image.save(out)
 image
 
